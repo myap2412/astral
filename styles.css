@@ -1,7 +1,7 @@
 :root{
   --bg:#EEF1F7;--text:#0C1B3A;--muted:#47506A;
   --card:#0A2A66;--card-text:#EEF1F7;--field:#0F3480;--line:#2F559E;
-  --accent:#5C0A12;          /* logo maroon, used on light backgrounds */
+  --accent:#5C0A12;
   --btn:#F4F6FB;--btn-text:#0A2A66;--focus:#9DBBF5;
   --err:#FFB4B4;--ok:#A8E8BB;--foot:#0A2A66;--foot-text:#B9C6E4;
   --display:"Sora",system-ui,sans-serif;--body:"Figtree",system-ui,sans-serif;
