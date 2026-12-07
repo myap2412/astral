@@ -1,8 +1,8 @@
 // ---- Configuration ---------------------------------------------------------
-// 1. Create a free form at https://formspree.io (or similar) and paste its URL.
-// 2. Until you do, the form falls back to opening the visitor's email app.
+// Paste your Formspree URL here (https://formspree.io) to receive enquiries by email.
+// While empty, the form opens the visitor's email app instead.
 const FORM_ENDPOINT = "";                       // e.g. "https://formspree.io/f/xxxxxxxx"
-const FALLBACK_EMAIL = "hello@astralcircle.example";
+const FALLBACK_EMAIL = "astralci2010@gmail.com";
 // ----------------------------------------------------------------------------
 
 const form = document.getElementById("enquiry");
@@ -28,8 +28,9 @@ function check(name) {
 }
 
 Object.keys(rules).forEach(n => {
-  form.elements[n].addEventListener("blur", () => check(n));
-  form.elements[n].addEventListener("input", () => form.elements[n].classList.contains("invalid") && check(n));
+  const el = form.elements[n];
+  el.addEventListener("blur", () => check(n));
+  el.addEventListener("input", () => el.classList.contains("invalid") && check(n));
 });
 
 form.addEventListener("submit", async e => {
@@ -37,8 +38,7 @@ form.addEventListener("submit", async e => {
   statusEl.className = "";
   statusEl.textContent = "";
 
-  const results = Object.keys(rules).map(check);
-  if (results.includes(false)) {
+  if (Object.keys(rules).map(check).includes(false)) {
     const first = form.querySelector(".invalid");
     first && first.focus();
     return;
@@ -47,7 +47,7 @@ form.addEventListener("submit", async e => {
   const data = Object.fromEntries(new FormData(form));
   if (data.website) return;                       // honeypot filled: bot
 
-  if (!FORM_ENDPOINT) {                           // fallback: open email app
+  if (!FORM_ENDPOINT) {
     const body = `Name: ${data.name}\nEmail: ${data.email}\nPhone: ${data.phone || "-"}\nCompany: ${data.company || "-"}\n\n${data.message}`;
     window.location.href = `mailto:${FALLBACK_EMAIL}?subject=${encodeURIComponent("Enquiry: " + data.topic)}&body=${encodeURIComponent(body)}`;
     statusEl.className = "ok";
@@ -74,4 +74,4 @@ form.addEventListener("submit", async e => {
     sendBtn.disabled = false;
     sendBtn.textContent = "Send enquiry";
   }
-}); 
+});
