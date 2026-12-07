@@ -4,100 +4,144 @@
 // Website interactions and enquiry form
 // ==========================================
 
-// Update copyright year
-document.getElementById("year").textContent =
-  new Date().getFullYear();
+
+// 1. AUTOMATIC COPYRIGHT YEAR
+
+const yearElement = document.getElementById("year");
+
+if (yearElement) {
+  yearElement.textContent = new Date().getFullYear();
+}
 
 
-// Mobile navigation
+// 2. MOBILE NAVIGATION
+
 const menuToggle = document.getElementById("menuToggle");
 const navLinks = document.querySelector(".nav-links");
 
-menuToggle.addEventListener("click", () => {
-  const isOpen = navLinks.classList.toggle("active");
-  menuToggle.setAttribute("aria-expanded", String(isOpen));
-  menuToggle.textContent = isOpen ? "✕" : "☰";
-});
+if (menuToggle && navLinks) {
 
-// Close mobile navigation after clicking a link
-document.querySelectorAll(".nav-links a").forEach(link => {
-  link.addEventListener("click", () => {
-    navLinks.classList.remove("active");
-    menuToggle.setAttribute("aria-expanded", "false");
-    menuToggle.textContent = "☰";
+  menuToggle.addEventListener("click", () => {
+    const isOpen = navLinks.classList.toggle("active");
+
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.textContent = isOpen ? "✕" : "☰";
   });
-});
+
+  // Close navigation after clicking a link
+  document.querySelectorAll(".nav-links a").forEach(link => {
+
+    link.addEventListener("click", () => {
+      navLinks.classList.remove("active");
+
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.textContent = "☰";
+    });
+
+  });
+
+}
 
 
-// Enquiry form
+// 3. ENQUIRY FORM - FORMSPREE
+
 const enquiryForm = document.getElementById("enquiryForm");
+
 const formStatus = document.getElementById("formStatus");
+
 const submitButton = document.getElementById("submitButton");
 
-enquiryForm.addEventListener("submit", function(event) {
-  event.preventDefault();
 
-  // Basic spam protection
-  const honeypot = document.getElementById("website");
+// IMPORTANT:
+// Replace YOUR_FORM_ID with your actual Formspree form ID.
 
-  if (honeypot.value.trim() !== "") {
-    formStatus.textContent = "Unable to process this submission.";
-    return;
-  }
+const FORM_ENDPOINT = "https://formspree.io/f/maejnywj";
 
-  // Browser checks required fields and email format
-  if (!enquiryForm.checkValidity()) {
-    enquiryForm.reportValidity();
-    return;
-  }
 
-  const formData = new FormData(enquiryForm);
+if (enquiryForm) {
 
-  const name = formData.get("name").trim();
-  const company = formData.get("company").trim();
-  const email = formData.get("email").trim();
-  const phone = formData.get("phone").trim();
-  const service = formData.get("service");
-  const message = formData.get("message").trim();
+  enquiryForm.addEventListener("submit", async function(event) {
 
-  // Prepare email
-  const subject = encodeURIComponent(
-    "Website Enquiry - " + service
-  );
+    event.preventDefault();
 
-  const body = encodeURIComponent(
-`NEW WEBSITE ENQUIRY
-----------------------------
+    // Check honeypot spam protection
+    const honeypot = document.getElementById("website");
 
-Full Name: ${name}
-Company Name: ${company || "Not provided"}
-Email Address: ${email}
-Contact Number: ${phone || "Not provided"}
-Enquiry Type: ${service}
+    if (honeypot && honeypot.value.trim() !== "") {
+      return;
+    }
 
-Message:
-${message}
+    // Validate all required fields
+    if (!enquiryForm.checkValidity()) {
+      enquiryForm.reportValidity();
+      return;
+    }
 
-----------------------------
-Sent through Astral Circle Sdn Bhd website.`
-  );
+    // Prevent multiple submissions
+    submitButton.disabled = true;
+    submitButton.textContent = "Sending...";
 
-  const recipient = "astralci2010@gmail.com";
+    formStatus.textContent = "Please wait while we submit your enquiry.";
 
-  const mailtoLink =
-    `mailto:${recipient}?subject=${subject}&body=${body}`;
+    try {
 
-  formStatus.textContent =
-    "Your email application should open with your enquiry prepared.";
+      // Collect form information
+      const formData = new FormData(enquiryForm);
 
-  submitButton.disabled = true;
+      // Send enquiry to Formspree
+      const response = await fetch(FORM_ENDPOINT, {
 
-  // Open the visitor's default email application
-  window.location.href = mailtoLink;
+        method: "POST",
 
-  // Re-enable the button after a short delay
-  setTimeout(() => {
-    submitButton.disabled = false;
-  }, 2000);
-});
-  
+        body: formData,
+
+        headers: {
+          "Accept": "application/json"
+        }
+
+      });
+
+
+      // Successful submission
+      if (response.ok) {
+
+        formStatus.textContent =
+          "Thank you! Your enquiry has been submitted successfully. We will get back to you soon.";
+
+        formStatus.style.color = "#16834a";
+
+        enquiryForm.reset();
+
+      } else {
+
+        const result = await response.json().catch(() => ({}));
+
+        formStatus.textContent =
+          result.errors?.map(error => error.message).join(", ") ||
+          "Unable to submit your enquiry. Please try again.";
+
+        formStatus.style.color = "#b42318";
+
+      }
+
+    } catch (error) {
+
+      // Connection error
+      formStatus.textContent =
+        "Connection error. Please check your internet connection and try again.";
+
+      formStatus.style.color = "#b42318";
+
+    } finally {
+
+      // Re-enable submission button
+      submitButton.disabled = false;
+
+      submitButton.innerHTML =
+        'Submit Enquiry <span>→</span>';
+
+    }
+
+  });
+
+}
