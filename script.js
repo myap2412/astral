@@ -1,143 +1,103 @@
 
-const FORM_ENDPOINT = "";
-const FALLBACK_EMAIL = "astralci2010@gmail.com";
+// ==========================================
+// ASTRAL CIRCLE SDN BHD
+// Website interactions and enquiry form
+// ==========================================
 
-const form = document.getElementById("enquiry");
-const statusEl = document.getElementById("status");
-const sendBtn = document.getElementById("send");
-
+// Update copyright year
 document.getElementById("year").textContent =
   new Date().getFullYear();
 
-const rules = {
-  name: v =>
-    v.trim() ? "" : "Enter your name.",
 
-  email: v =>
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
-      ? ""
-      : "Enter a valid email address, like name@company.com.",
+// Mobile navigation
+const menuToggle = document.getElementById("menuToggle");
+const navLinks = document.querySelector(".nav-links");
 
-  topic: v =>
-    v ? "" : "Choose what your enquiry is about.",
+menuToggle.addEventListener("click", () => {
+  const isOpen = navLinks.classList.toggle("active");
+  menuToggle.setAttribute("aria-expanded", String(isOpen));
+  menuToggle.textContent = isOpen ? "✕" : "☰";
+});
 
-  message: v =>
-    v.trim().length >= 10
-      ? ""
-      : "Write at least 10 characters so we can help properly.",
+// Close mobile navigation after clicking a link
+document.querySelectorAll(".nav-links a").forEach(link => {
+  link.addEventListener("click", () => {
+    navLinks.classList.remove("active");
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.textContent = "☰";
+  });
+});
 
-  consent: (v, el) =>
-    el.checked
-      ? ""
-      : "Tick the box so we can reply to you."
-};
 
-function check(name) {
-  const el = form.elements[name];
-  const msg = rules[name](el.value, el);
+// Enquiry form
+const enquiryForm = document.getElementById("enquiryForm");
+const formStatus = document.getElementById("formStatus");
+const submitButton = document.getElementById("submitButton");
 
-  form.querySelector(
-    `.err[data-for="${name}"]`
-  ).textContent = msg;
+enquiryForm.addEventListener("submit", function(event) {
+  event.preventDefault();
 
-  el.classList.toggle("invalid", !!msg);
+  // Basic spam protection
+  const honeypot = document.getElementById("website");
 
-  el.setAttribute(
-    "aria-invalid",
-    msg ? "true" : "false"
+  if (honeypot.value.trim() !== "") {
+    formStatus.textContent = "Unable to process this submission.";
+    return;
+  }
+
+  // Browser checks required fields and email format
+  if (!enquiryForm.checkValidity()) {
+    enquiryForm.reportValidity();
+    return;
+  }
+
+  const formData = new FormData(enquiryForm);
+
+  const name = formData.get("name").trim();
+  const company = formData.get("company").trim();
+  const email = formData.get("email").trim();
+  const phone = formData.get("phone").trim();
+  const service = formData.get("service");
+  const message = formData.get("message").trim();
+
+  // Prepare email
+  const subject = encodeURIComponent(
+    "Website Enquiry - " + service
   );
 
-  return !msg;
-}
+  const body = encodeURIComponent(
+`NEW WEBSITE ENQUIRY
+----------------------------
 
-Object.keys(rules).forEach(name => {
-  const el = form.elements[name];
+Full Name: ${name}
+Company Name: ${company || "Not provided"}
+Email Address: ${email}
+Contact Number: ${phone || "Not provided"}
+Enquiry Type: ${service}
 
-  el.addEventListener("blur", () => check(name));
+Message:
+${message}
 
-  el.addEventListener("input", () => {
-    if (el.classList.contains("invalid")) {
-      check(name);
-    }
-  });
+----------------------------
+Sent through Astral Circle Sdn Bhd website.`
+  );
 
-  if (el.type === "checkbox") {
-    el.addEventListener("change", () => check(name));
-  }
+  const recipient = "astralci2010@gmail.com";
+
+  const mailtoLink =
+    `mailto:${recipient}?subject=${subject}&body=${body}`;
+
+  formStatus.textContent =
+    "Your email application should open with your enquiry prepared.";
+
+  submitButton.disabled = true;
+
+  // Open the visitor's default email application
+  window.location.href = mailtoLink;
+
+  // Re-enable the button after a short delay
+  setTimeout(() => {
+    submitButton.disabled = false;
+  }, 2000);
 });
-
-form.addEventListener("submit", async e => {
-  e.preventDefault();
-
-  statusEl.className = "";
-  statusEl.textContent = "";
-
-  const valid = Object.keys(rules).map(check).every(Boolean);
-
-  if (!valid) {
-    const first = form.querySelector(".invalid");
-    first?.focus();
-    return;
-  }
-
-  const data = Object.fromEntries(new FormData(form));
-
-  // Honeypot spam protection
-  if (data.website) return;
-
-  // Email app fallback when Formspree is not configured
-  if (!FORM_ENDPOINT) {
-    const body = `
-Name: ${data.name}
-Email: ${data.email}
-Phone: ${data.phone || "-"}
-Company: ${data.company || "-"}
-
-${data.message}
-    `;
-
-    window.location.href =
-      `mailto:${FALLBACK_EMAIL}?subject=${
-        encodeURIComponent("Enquiry: " + data.topic)
-      }&body=${encodeURIComponent(body)}`;
-
-    statusEl.className = "ok";
-    statusEl.textContent =
-      "Your email app should open with the enquiry ready to send.";
-
-    return;
-  }
-
-  sendBtn.disabled = true;
-  sendBtn.textContent = "Sending…";
-
-  try {
-    const res = await fetch(FORM_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify(data)
-    });
-
-    if (!res.ok) {
-      throw new Error(res.status);
-    }
-
-    form.reset();
-
-    statusEl.className = "ok";
-    statusEl.textContent =
-      "Thank you. We have your enquiry and will reply within one working day.";
-
-  } catch (err) {
-    statusEl.className = "fail";
-    statusEl.textContent =
-      `We could not send your enquiry. Try again, or email ${FALLBACK_EMAIL}.`;
-
-  } finally {
-    sendBtn.disabled = false;
-    sendBtn.textContent = "Send enquiry";
-  }
-});
+  
